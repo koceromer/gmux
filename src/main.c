@@ -2076,6 +2076,28 @@ static void on_folder_selected(GObject *source, GAsyncResult *result, gpointer u
     g_object_unref(folder);
 }
 
+static void on_add_terminal_clicked(GtkButton *button, gpointer user_data) {
+    AppState *app = (AppState *)user_data;
+    (void)button;
+
+    // Generate unique name: "Terminal", "Terminal 2", "Terminal 3"...
+    int count = 1;
+    for (GList *l = app->projects; l != NULL; l = l->next) {
+        Project *p = (Project *)l->data;
+        if (g_str_has_prefix(p->name, "Terminal")) count++;
+    }
+
+    char name[64];
+    if (count == 1)
+        snprintf(name, sizeof(name), "Terminal");
+    else
+        snprintf(name, sizeof(name), "Terminal %d", count);
+
+    const char *home = g_get_home_dir();
+    create_project(app, name, home, TRUE);
+    save_session(app);
+}
+
 static void on_add_project_clicked(GtkButton *button, gpointer user_data) {
     AppState *app = (AppState *)user_data;
     (void)button;
@@ -2255,8 +2277,12 @@ static void activate(GtkApplication *app, gpointer user_data) {
     state->sort_button = gtk_button_new_from_icon_name("view-list-symbolic");
     gtk_widget_set_tooltip_text(state->sort_button, "Sort: Manual");
 
+    GtkWidget *terminal_button = gtk_button_new_from_icon_name("utilities-terminal-symbolic");
+    gtk_widget_set_tooltip_text(terminal_button, "New Terminal");
+
     gtk_box_append(GTK_BOX(toolbar), add_button);
     gtk_box_append(GTK_BOX(toolbar), remove_button);
+    gtk_box_append(GTK_BOX(toolbar), terminal_button);
     gtk_box_append(GTK_BOX(toolbar), settings_button);
     gtk_box_append(GTK_BOX(toolbar), state->sort_button);
 
@@ -2293,6 +2319,7 @@ static void activate(GtkApplication *app, gpointer user_data) {
     // Connect signals
     g_signal_connect(add_button, "clicked", G_CALLBACK(on_add_project_clicked), state);
     g_signal_connect(remove_button, "clicked", G_CALLBACK(on_remove_project_clicked), state);
+    g_signal_connect(terminal_button, "clicked", G_CALLBACK(on_add_terminal_clicked), state);
     g_signal_connect(settings_button, "clicked", G_CALLBACK(on_settings_clicked), state);
     g_signal_connect(state->sort_button, "clicked", G_CALLBACK(on_sort_clicked), state);
     g_signal_connect(state->sidebar, "row-selected", G_CALLBACK(on_project_selected), state);
